@@ -17,7 +17,7 @@
         </p>
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="hero-btn">Create free account</a>
-            <a href="#features" class="hero-btn">See how it works</a>
+            <a href="https://www.youtube.com/watch?v=bnhf_YU3xZM" class="hero-btn" id="video-open" target="_blank" rel="noopener">See how it works</a>
         </div>
     </div>
 
@@ -63,7 +63,7 @@
     </div>
 </section>
 
-<section class="features" id="features">
+<section class="features">
     <div class="features-inner">
         <div class="feature-card">
             <div class="feature-icon">₹</div>
@@ -91,4 +91,48 @@
     </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<div class="video-modal" id="video-modal" role="dialog" aria-modal="true" aria-label="Spendly explainer video" hidden>
+    <div class="video-modal-content">
+        <button type="button" class="video-modal-close" id="video-close" aria-label="Close video">&times;</button>
+        <div class="video-frame" id="video-frame"></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var openBtn = document.getElementById('video-open');
+    var modal = document.getElementById('video-modal');
+    var frame = document.getElementById('video-frame');
+    var closeBtn = document.getElementById('video-close');
+    var src = 'https://www.youtube-nocookie.com/embed/bnhf_YU3xZM?autoplay=1&rel=0';
+
+    function openModal(e) {
+        e.preventDefault();
+        frame.innerHTML = '<iframe src="' + src + '" title="Spendly explainer video" ' +
+            'allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        modal.hidden = false;
+        document.body.classList.add('modal-open');
+        closeBtn.focus();
+    }
+
+    function closeModal() {
+        modal.hidden = true;
+        frame.innerHTML = '';
+        document.body.classList.remove('modal-open');
+        openBtn.focus();
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.hidden) closeModal();
+    });
+})();
+</script>
 {% endblock %}
