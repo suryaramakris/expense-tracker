@@ -1,5 +1,5 @@
 ---
-description: Generate a detailed feature specification under .claude/specs/ for a given feature name.
+description: Create a feature branch and generate a detailed feature specification under .claude/specs/ for a given feature name.
 argument-hint: <feature_name>
 allowed-tools: Read, Glob, Grep, Bash (ls:*, mkdir:*, git:*), Write
 ---
@@ -9,7 +9,23 @@ Expected form: `<feature_name>` (one feature name, free text, e.g. `user registr
 
 If `$ARGUMENTS` is empty, stop and print the usage line above. Do not guess a feature name.
 
-Your job is to write one Markdown specification file in `.claude/specs/`. Do not modify any application code. The only file you create or write is the spec.
+Your job is to create a feature branch and write one Markdown specification file in `.claude/specs/`. Do not modify any application code. The only file you create or write is the spec. Creating the branch does not change any file.
+
+## Step 0: Create the feature branch
+
+Do this before anything else. If any check here fails, stop and report the problem. Do not create the specification file.
+
+1. Record the starting state: `git branch --show-current` and `git status --porcelain`. If there are uncommitted changes, list them in the final report, since they will carry over onto the new branch.
+2. Build the branch name: `feature/<slug>`, where `<slug>` is built from the feature name as described in Step 1, item 2. Example: `user registration and login` becomes `feature/user-registration-login`.
+3. Make the name unique. Check both local and remote-tracking refs:
+   - `git show-ref --verify --quiet refs/heads/<branch>`
+   - `git show-ref --verify --quiet refs/remotes/origin/<branch>`
+
+   If either exists, try `<branch>-2`, `<branch>-3`, and so on, until neither exists. Never switch to or reuse an existing branch. Do not run `git fetch` here, since it needs the network. Mention in the report that remote state was checked from local refs only.
+4. Create and switch to the branch with `git switch -c <branch>`. This command fails if the branch exists, which is a second safety check. If it fails, stop and report the exact git error message.
+5. Confirm with `git branch --show-current` that the current branch equals `<branch>`. If it does not, stop and report the mismatch.
+
+Branch creation starts from the current `HEAD`. Report the base branch name in the final report.
 
 ## Step 1: Prepare the output location and filename
 
@@ -93,9 +109,11 @@ Before you finish, check the draft against these rules:
 
 When the file is written, reply with:
 
+- The branch that was created and switched to, with the base branch it started from. Note any name change made to avoid a collision.
+- Any uncommitted changes that carried over onto the new branch, from Step 0.
 - The full path of the spec file that was created.
 - A short list of its section names.
 - The number of functional requirements and acceptance criteria.
 - Any open questions the user should answer before implementation starts.
 
-Do not modify any file other than the new spec. Do not change application code, schema, tests, or other commands.
+Do not modify any file other than the new spec. Do not change application code, schema, tests, or other commands. Do not commit, push, or delete branches.
