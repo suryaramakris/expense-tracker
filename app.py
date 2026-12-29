@@ -3,12 +3,23 @@ import os
 import re
 import secrets
 import sqlite3
+from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 from functools import wraps
 
 from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    create_user,
+    get_category_totals,
+    get_db,
+    get_recent_expenses,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 
@@ -54,6 +65,62 @@ def validate_registration(name, email, password):
     if len(password) > 128:
         return "Password must be 128 characters or fewer."
     return None
+
+
+# ------------------------------------------------------------------ #
+# Profile helpers                                                     #
+# ------------------------------------------------------------------ #
+
+def format_currency(amount):
+    """Format as rupees with Indian grouping and two decimals.
+    Example: 1234567.891 -> '₹12,34,567.89'. Rounds half-up."""
+    value = Decimal(str(amount)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    sign = "-" if value < 0 else ""
+    integer, fraction = f"{abs(value):.2f}".split(".")
+    if len(integer) > 3:
+        head, tail = integer[:-3], integer[-3:]
+        groups = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        integer = ",".join(groups + [tail])
+    return f"{sign}₹{integer}.{fraction}"
+
+
+def format_date(value):
+    """'2026-03-05' -> '05 Mar 2026'. Returns the raw value if it does not parse."""
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").strftime("%d %b %Y")
+    except (ValueError, TypeError):
+        return value
+
+
+def format_member_since(created_at):
+    """'2026-12-29 17:39:00' -> 'December 2026'. Returns '—' if it does not parse."""
+    try:
+        return datetime.strptime(created_at, "%Y-%m-%d %H:%M:%S").strftime("%B %Y")
+    except (ValueError, TypeError):
+        return "—"
+
+
+def summarize_categories(rows):
+    """Summarise get_category_totals() output. Pure function, no DB access.
+    Returns total, count, top_category, and categories with a one-decimal share."""
+    total = round(sum(r["total"] for r in rows), 2)
+    count = sum(r["count"] for r in rows)
+    categories = [
+        {
+            "category": r["category"],
+            "total": r["total"],
+            "count": r["count"],
+            "share": round(r["total"] / total * 100, 1) if total else 0.0,
+        }
+        for r in sorted(rows, key=lambda r: (-r["total"], r["category"]))
+    ]
+    top = categories[0]["category"] if categories else None
+    return {"total": total, "count": count, "top_category": top, "categories": categories}
 
 
 # ------------------------------------------------------------------ #
@@ -152,8 +219,37 @@ def logout():
 
 
 @app.route("/profile")
+@login_required
 def profile():
-    return "Profile page — coming in Step 4"
+    user = get_user_by_id(session["user_id"])
+    if user is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    summary = summarize_categories(get_category_totals(user["id"]))
+    recent = get_recent_expenses(user["id"], limit=10)
+
+    return render_template(
+        "profile.html",
+        user=user,
+        member_since=format_member_since(user["created_at"]),
+        summary=summary,
+        total_display=format_currency(summary["total"]),
+        top_display=summary["top_category"] or "—",
+        categories=[
+            {**c, "total_display": format_currency(c["total"])}
+            for c in summary["categories"]
+        ],
+        recent=[
+            {
+                "date": format_date(row["date"]),
+                "category": row["category"],
+                "description": row["description"] or "—",
+                "amount": format_currency(row["amount"]),
+            }
+            for row in recent
+        ],
+    )
 
 
 @app.route("/expenses/add")
