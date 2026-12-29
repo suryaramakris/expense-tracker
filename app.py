@@ -1,12 +1,27 @@
+import logging
+import os
 import re
+import secrets
 import sqlite3
+from functools import wraps
 
-from flask import Flask, redirect, render_template, request, url_for
-from werkzeug.security import generate_password_hash
+from flask import Flask, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
 
 app = Flask(__name__)
+
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+if not os.environ.get("SECRET_KEY"):
+    logging.getLogger(__name__).warning(
+        "SECRET_KEY is not set; using a random key. Sessions will not survive a restart."
+    )
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+# Used when the email is unknown, so login takes the same time either way.
+DUMMY_HASH = generate_password_hash("unused-dummy-password", method="pbkdf2:sha256")
 
 with app.app_context():
     init_db()
@@ -52,6 +67,9 @@ def landing():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if "user_id" in session:
+        return redirect(url_for("landing"))
+
     if request.method == "GET":
         return render_template("register.html")
 
@@ -77,9 +95,40 @@ def register():
     return redirect(url_for("login"))
 
 
-@app.route("/login")
+def login_required(view):
+    """Redirect visitors with no signed-in user to the login page."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if request.method == "GET":
+        if "user_id" in session:
+            return redirect(url_for("landing"))
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    if not email or not password:
+        return render_template("login.html", error="Please enter your email and password.",
+                               email=email), 400
+
+    user = get_user_by_email(email)
+    password_ok = check_password_hash(user["password_hash"] if user else DUMMY_HASH, password)
+    if not user or not password_ok:
+        return render_template("login.html", error="Invalid email or password.",
+                               email=email), 401
+
+    session.clear()
+    session["user_id"] = user["id"]
+    session["user_name"] = user["name"]
+    return redirect(url_for("landing"))
 
 
 @app.route("/terms-and-conditions")
@@ -98,7 +147,8 @@ def privacy_policy():
 
 @app.route("/logout")
 def logout():
-    return "Logout — coming in Step 3"
+    session.clear()
+    return redirect(url_for("landing"))
 
 
 @app.route("/profile")
