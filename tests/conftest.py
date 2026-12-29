@@ -26,4 +26,5 @@ def app(tmp_db):
     from app import app as flask_app
 
     flask_app.config["TESTING"] = True
+    flask_app.secret_key = "test-secret"
     return flask_app
