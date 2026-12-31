@@ -49,17 +49,17 @@ def test_get_redirects_when_signed_in(client, test_user):
     set_session(client, user_id=1, user_name="Test User")
     resp = client.get("/login")
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/")
+    assert resp.headers["Location"].endswith("/profile")
 
 
 # ------------------------------------------------------------------ #
 # POST /login: success                                                #
 # ------------------------------------------------------------------ #
 
-def test_successful_login_redirects_to_landing(client, test_user):
+def test_successful_login_redirects_to_profile(client, test_user):
     resp = client.post("/login", data=login_data())
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/")
+    assert resp.headers["Location"].endswith("/profile")
     assert get_session(client)["user_id"] == db.get_user_by_email(EMAIL)["id"]
 
 
