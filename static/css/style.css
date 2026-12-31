@@ -19,15 +19,6 @@
     --border: #e4e1da;
     --border-soft: #eeebe4;
 
-    /* Expense categories. Every pair is checked for color-blind separation. */
-    --cat-food: #e9a23b;
-    --cat-transport: #4c84dc;
-    --cat-bills: #6542b5;
-    --cat-health: #3bbe87;
-    --cat-entertainment: #be50ac;
-    --cat-shopping: #84421e;
-    --cat-other: #8c887e;
-
     --font-display: 'DM Serif Display', Georgia, serif;
     --font-body: 'DM Sans', system-ui, sans-serif;
     --font-figures: system-ui, sans-serif;
@@ -749,26 +740,45 @@ body.modal-open { overflow: hidden; }
 /* Profile                                                             */
 /* ------------------------------------------------------------------ */
 
+/* A bank passbook: the green cover beside its ruled pages. */
 .profile-section { padding: 3.5rem 2rem 4rem; }
 
 .profile-container {
-    max-width: 960px;
+    max-width: 1080px;
     margin: 0 auto;
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 3rem;
 }
 
-.profile-header {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    margin-bottom: 2rem;
+.profile-cover {
+    position: relative;
+    align-self: start;
+    min-width: 0;
+    padding: 2rem 1.75rem 1.5rem 2.75rem;
+    border-radius: var(--radius-md);
+    background: var(--accent);
+    color: var(--paper);
+}
+
+/* Stitching along the spine. */
+.profile-cover::before {
+    content: "";
+    position: absolute;
+    top: 1rem;
+    bottom: 1rem;
+    left: 1.1rem;
+    border-left: 2px dashed var(--accent-light);
+    opacity: 0.55;
 }
 
 .profile-avatar {
-    flex: 0 0 64px;
+    width: 64px;
     height: 64px;
+    margin-bottom: 1.25rem;
     border-radius: 50%;
-    background: var(--accent);
-    color: var(--paper);
+    background: var(--paper);
+    color: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -776,108 +786,71 @@ body.modal-open { overflow: hidden; }
     font-size: 1.75rem;
 }
 
-.profile-identity {
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 1.25rem;
-}
+.profile-identity { min-width: 0; }
 
 .profile-name {
-    flex: 0 0 100%;
     font-family: var(--font-display);
     font-size: 2rem;
-    line-height: 1.2;
-    margin-bottom: 0.25rem;
+    line-height: 1.15;
+    margin-bottom: 0.5rem;
     overflow-wrap: anywhere;
 }
 
 .profile-email,
 .profile-meta {
     font-size: 0.9rem;
-    color: var(--ink-muted);
+    color: var(--accent-light);
     overflow-wrap: anywhere;
 }
 
-.profile-email { color: var(--ink-soft); }
-
-/* The double rule is how a ledger marks a total. */
 .stats-grid {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    border-top: 4px double var(--ink);
-    border-bottom: 1px solid var(--border);
+    margin-top: 2rem;
 }
 
 .stat-card {
     display: flex;
-    flex-direction: column;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 0.35rem;
+    gap: 1rem;
     min-width: 0;
-    padding: 1.25rem 1.5rem;
-    border-left: 1px solid var(--border);
+    padding: 0.75rem 0;
+    border-top: 1px solid rgba(232, 240, 235, 0.3);
 }
 
 .stat-card-lead {
-    padding-left: 0;
-    border-left: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 1.25rem 0;
 }
 
 .stat-label {
     font-size: 0.85rem;
-    color: var(--ink-muted);
+    color: var(--accent-light);
 }
 
 .stat-value {
-    font-size: 1.35rem;
+    min-width: 0;
     font-weight: 500;
     line-height: 1.2;
     overflow-wrap: anywhere;
 }
 
 .stat-card-lead .stat-value {
-    font-size: 3.25rem;
+    font-size: 2.35rem;
     letter-spacing: -0.02em;
-    line-height: 1.05;
 }
 
-.profile-block { margin-top: 3rem; }
+.profile-pages { min-width: 0; }
+
+.profile-block + .profile-block { margin-top: 3rem; }
 
 .profile-block-title {
     font-family: var(--font-display);
     font-size: 1.25rem;
     margin-bottom: 0.75rem;
 }
-
-.spend-bar {
-    display: block;
-    width: 100%;
-    height: 44px;
-    margin-bottom: 0.75rem;
-}
-
-/* The paper-colored stroke separates neighbouring segments. */
-.spend-bar rect {
-    stroke: var(--paper);
-    stroke-width: 2px;
-    vector-effect: non-scaling-stroke;
-}
-
-.cat-swatch {
-    display: inline-block;
-    width: 0.75rem;
-    height: 0.75rem;
-    margin-right: 0.65rem;
-}
-
-.cat-food { fill: var(--cat-food); background: var(--cat-food); }
-.cat-transport { fill: var(--cat-transport); background: var(--cat-transport); }
-.cat-bills { fill: var(--cat-bills); background: var(--cat-bills); }
-.cat-health { fill: var(--cat-health); background: var(--cat-health); }
-.cat-entertainment { fill: var(--cat-entertainment); background: var(--cat-entertainment); }
-.cat-shopping { fill: var(--cat-shopping); background: var(--cat-shopping); }
-.cat-other { fill: var(--cat-other); background: var(--cat-other); }
 
 .data-table {
     width: 100%;
@@ -898,6 +871,7 @@ body.modal-open { overflow: hidden; }
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--ink-muted);
+    border-bottom-color: var(--ink);
 }
 
 .data-table th:last-child,
@@ -921,31 +895,60 @@ body.modal-open { overflow: hidden; }
 
 .empty-state {
     padding: 1.25rem 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--ink);
     border-bottom: 1px solid var(--border);
     color: var(--ink-muted);
 }
 
-@media (max-width: 600px) {
-    .profile-section { padding: 2rem 1rem 3rem; }
-    .profile-header { flex-direction: column; align-items: flex-start; }
-    .profile-avatar { flex-basis: auto; width: 64px; }
-    .profile-email, .profile-meta { flex: 0 0 100%; }
+@media (min-width: 901px) and (min-height: 640px) {
+    .profile-cover {
+        position: sticky;
+        top: calc(60px + 1.5rem);
+    }
+}
 
-    .stats-grid { grid-template-columns: 1fr; }
+@media (max-width: 900px) {
+    .profile-container { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+    .profile-header { display: flex; align-items: center; gap: 1.25rem; }
+    .profile-avatar { flex: 0 0 64px; margin-bottom: 0; }
+
+    .stats-grid {
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+        border-top: 1px solid rgba(232, 240, 235, 0.3);
+    }
+    .stat-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        padding: 1.25rem 0 0;
+        border-top: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .profile-section { padding: 1.5rem 1rem 3rem; }
+    .profile-cover { padding: 1.5rem 1.25rem 0.75rem 2.25rem; }
+    .profile-cover::before { left: 0.9rem; }
+    .profile-header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+    .profile-avatar { flex-basis: auto; }
+    .profile-name { font-size: 1.75rem; }
+
+    .stats-grid { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: none; }
     .stat-card {
         flex-direction: row;
         align-items: baseline;
+        gap: 1rem;
         padding: 0.75rem 0;
-        border-left: none;
-        border-top: 1px solid var(--border);
+        border-top: 1px solid rgba(232, 240, 235, 0.3);
     }
     .stat-card-lead {
         flex-direction: column;
         align-items: flex-start;
-        border-top: none;
+        gap: 0.25rem;
     }
-    .stat-card-lead .stat-value { font-size: 2.5rem; }
+    .stat-card-lead .stat-value { font-size: 2.1rem; }
 
     /* Each entry becomes two lines: description and amount, then date and category. */
     .recent-table, .recent-table tbody { display: block; }
@@ -963,7 +966,7 @@ body.modal-open { overflow: hidden; }
         padding: 0.7rem 0;
         border-bottom: 1px solid var(--border);
     }
-    .recent-table tbody tr:first-child { border-top: 1px solid var(--border); }
+    .recent-table tbody tr:first-child { border-top: 1px solid var(--ink); }
     .recent-table td { padding: 0; border-bottom: none; }
     .recent-table td:nth-child(3) { grid-area: 1 / 1 / 2 / 3; }
     .recent-table td.num { grid-area: 1 / 3 / 2 / 4; }

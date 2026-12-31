@@ -7,42 +7,36 @@
 <section class="profile-section">
     <div class="profile-container">
 
-        <header class="profile-header">
-            <div class="profile-avatar" aria-hidden="true">{{ initial }}</div>
-            <div class="profile-identity">
-                <h1 class="profile-name">{{ user.name }}</h1>
-                <p class="profile-email">{{ user.email }}</p>
-                <p class="profile-meta">Member since {{ member_since }}</p>
-            </div>
-        </header>
+        <div class="profile-cover">
+            <header class="profile-header">
+                <div class="profile-avatar" aria-hidden="true">{{ initial }}</div>
+                <div class="profile-identity">
+                    <h1 class="profile-name">{{ user.name }}</h1>
+                    <p class="profile-email">{{ user.email }}</p>
+                    <p class="profile-meta">Member since {{ member_since }}</p>
+                </div>
+            </header>
 
-        <div class="stats-grid">
-            <div class="stat-card stat-card-lead">
-                <span class="stat-label">Total spent</span>
-                <span class="stat-value">{{ summary.total_display }}</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Expenses</span>
-                <span class="stat-value">{{ summary.count }}</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Top category</span>
-                <span class="stat-value">{{ summary.top_display }}</span>
+            <div class="stats-grid">
+                <div class="stat-card stat-card-lead">
+                    <span class="stat-label">Total spent</span>
+                    <span class="stat-value">{{ summary.total_display }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Expenses</span>
+                    <span class="stat-value">{{ summary.count }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Top category</span>
+                    <span class="stat-value">{{ summary.top_display }}</span>
+                </div>
             </div>
         </div>
 
-        <section class="profile-block">
-            <h2 class="profile-block-title">Spending by category</h2>
-            {% if summary.categories %}
-            {% if summary.total %}
-            {# Decorative: the table below states the same figures. #}
-            <svg class="spend-bar" viewBox="0 0 {{ summary.total }} 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                {% for c in summary.categories %}
-                <rect class="{{ c.css_class }}" x="{{ c.offset }}" y="0" width="{{ c.total }}" height="1"><title>{{ c.category }}: {{ c.total_display }} ({{ c.share }}%)</title></rect>
-                {% endfor %}
-            </svg>
-            {% endif %}
-            <div class="table-card">
+        <div class="profile-pages">
+            <section class="profile-block">
+                <h2 class="profile-block-title">Spending by category</h2>
+                {% if summary.categories %}
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -54,23 +48,21 @@
                     <tbody>
                         {% for c in summary.categories %}
                         <tr>
-                            <td><span class="cat-swatch {{ c.css_class }}" aria-hidden="true"></span>{{ c.category }}</td>
+                            <td>{{ c.category }}</td>
                             <td class="num">{{ c.total_display }}</td>
                             <td class="num">{{ c.share }}%</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
-            {% else %}
-            <p class="empty-state">No expenses yet.</p>
-            {% endif %}
-        </section>
+                {% else %}
+                <p class="empty-state">No expenses yet.</p>
+                {% endif %}
+            </section>
 
-        <section class="profile-block">
-            <h2 class="profile-block-title">Recent expenses</h2>
-            {% if recent %}
-            <div class="table-card">
+            <section class="profile-block">
+                <h2 class="profile-block-title">Recent expenses</h2>
+                {% if recent %}
                 <table class="data-table recent-table">
                     <thead>
                         <tr>
@@ -91,11 +83,11 @@
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
-            {% else %}
-            <p class="empty-state">No expenses yet.</p>
-            {% endif %}
-        </section>
+                {% else %}
+                <p class="empty-state">No expenses yet.</p>
+                {% endif %}
+            </section>
+        </div>
 
     </div>
 </section>

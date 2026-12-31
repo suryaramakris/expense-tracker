@@ -129,25 +129,6 @@ def test_share_rounds_half_up(app_mod, small, large, expected):
     assert app_mod.summarize_categories(rows)["categories"][1]["share"] == expected
 
 
-def test_summarize_offsets_are_running_totals(app_mod):
-    rows = [
-        {"category": "Bills", "total": 50.0, "count": 1},
-        {"category": "Food", "total": 30.1, "count": 1},
-        {"category": "Other", "total": 20.2, "count": 1},
-    ]
-    s = app_mod.summarize_categories(rows)
-    assert [c["offset"] for c in s["categories"]] == [0, 50.0, 80.1]
-
-
-def test_unknown_category_uses_other_class(app_mod):
-    rows = [
-        {"category": 'x" onload="y', "total": 2.0, "count": 1},
-        {"category": "Food", "total": 1.0, "count": 1},
-    ]
-    s = app_mod.summarize_categories(rows)
-    assert [c["css_class"] for c in s["categories"]] == ["cat-other", "cat-food"]
-
-
 # ------------------------------------------------------------------ #
 # Database helpers                                                    #
 # ------------------------------------------------------------------ #
@@ -264,19 +245,24 @@ def test_empty_account_shows_empty_states(client, user_a):
     assert "₹0.00" in body
     assert body.count("No expenses yet.") == 2
     assert "<th" not in body
-    assert "spend-bar" not in body
 
 
-def test_bar_has_one_segment_per_category(client, user_a):
+def test_category_shares_are_shown(client, user_a):
     add_expense(user_a, 75, "Bills", "2026-01-01")
     add_expense(user_a, 20, "Food", "2026-01-02")
     add_expense(user_a, 5, "Food", "2026-01-03")
     sign_in(client, user_a)
     body = client.get("/profile").get_data(as_text=True)
-    assert body.count("<rect") == 2
-    assert 'viewBox="0 0 100.0 1"' in body
-    assert "75.0%" in body
-    assert "25.0%" in body
+    assert body.index("75.0%") < body.index("25.0%")
+
+
+def test_cover_holds_name_and_stats_in_order(client, user_a):
+    sign_in(client, user_a)
+    body = client.get("/profile").get_data(as_text=True)
+    cover = body[body.index('class="profile-cover"'):body.index('class="profile-pages"')]
+    positions = [cover.index(text) for text in
+                 ("Asha Rao", "Total spent", "Expenses", "Top category")]
+    assert positions == sorted(positions)
 
 
 def test_avatar_shows_uppercase_initial(client, tmp_db):
