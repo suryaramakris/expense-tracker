@@ -38,6 +38,9 @@ def init_db():
                 description TEXT,
                 created_at  TEXT DEFAULT (datetime('now'))
             );
+
+            CREATE INDEX IF NOT EXISTS idx_expenses_user_date
+                ON expenses (user_id, date);
             """
         )
         conn.commit()
@@ -94,6 +97,60 @@ def get_user_by_email(email):
         return conn.execute(
             "SELECT * FROM users WHERE email = ?", (email,)
         ).fetchone()
+    finally:
+        conn.close()
+
+
+def get_user_by_id(user_id):
+    """Return id, name, email, created_at for the user, or None.
+    password_hash is deliberately not selected."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT id, name, email, created_at FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def get_category_totals(user_id):
+    """Return one dict per category for this user: category, total, count.
+    Sorted by total descending, then category ascending. Empty list if none."""
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            """
+            SELECT category, SUM(amount) AS total, COUNT(*) AS count
+            FROM expenses
+            WHERE user_id = ?
+            GROUP BY category
+            ORDER BY total DESC, category ASC
+            """,
+            (user_id,),
+        ).fetchall()
+        return [
+            {"category": r["category"], "total": round(r["total"], 2), "count": r["count"]}
+            for r in rows
+        ]
+    finally:
+        conn.close()
+
+
+def get_recent_expenses(user_id, limit):
+    """Return up to `limit` expense rows for this user, newest first."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            """
+            SELECT id, amount, category, date, description
+            FROM expenses
+            WHERE user_id = ?
+            ORDER BY date DESC, id DESC
+            LIMIT ?
+            """,
+            (user_id, limit),
+        ).fetchall()
     finally:
         conn.close()
 

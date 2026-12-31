@@ -32,8 +32,8 @@ The app also has no `secret_key` (`app.py` never sets `app.secret_key`), so Flas
 - **FR-6:** The server looks up the user with `get_user_by_email(email)` and checks the password with `werkzeug.security.check_password_hash(user["password_hash"], password)`.
 - **FR-7:** If the email is unknown or the password does not match, the response re-renders `login.html` with HTTP status `401`, the error "Invalid email or password.", and the `email` value pre-filled. The same message and status are used for both causes (see FR-8 and Security).
 - **FR-8:** When the email is unknown, the server still runs `check_password_hash` against a fixed dummy hash, so the response time does not reveal whether the account exists.
-- **FR-9:** If a signed-in visitor sends `GET /login`, the response is a `302` redirect to `/`. The form is not shown.
-- **FR-10:** On a successful password check, the server clears any existing session data, then sets `session["user_id"]` to the user's `id` and `session["user_name"]` to the user's `name`. It then responds with a `302` redirect to `/`.
+- **FR-9:** If a signed-in visitor sends `GET /login`, the response is a `302` redirect to `/profile`. The form is not shown.
+- **FR-10:** On a successful password check, the server clears any existing session data, then sets `session["user_id"]` to the user's `id` and `session["user_name"]` to the user's `name`. It then responds with a `302` redirect to `/profile`.
 - **FR-11:** `GET /logout` clears the session (`session.clear()`) and responds with a `302` redirect to `/`. It works whether or not the visitor is signed in. It does not require `POST` (see Security for the trade-off).
 - **FR-12:** The session cookie is configured with `SESSION_COOKIE_HTTPONLY = True` and `SESSION_COOKIE_SAMESITE = "Lax"`.
 - **FR-13:** `app.secret_key` is read from the environment variable `SECRET_KEY`. If the variable is not set, the app generates a random key at startup with `secrets.token_hex(32)` and logs a warning that sessions will not survive a restart. The key is never hard-coded in the source.
@@ -61,8 +61,8 @@ No other files change. `static/`, the other templates, the schema, and `requirem
 
 | Method | Path | Request body | Success response | Error responses |
 | --- | --- | --- | --- | --- |
-| GET | `/login` | none | `200`, renders `login.html` | `302` to `/` if already signed in |
-| POST | `/login` | form fields `email`, `password` (`application/x-www-form-urlencoded`) | `302` to `/`, sets session cookie | `400` empty field, re-renders form. `401` wrong credentials, re-renders form. |
+| GET | `/login` | none | `200`, renders `login.html` | `302` to `/profile` if already signed in |
+| POST | `/login` | form fields `email`, `password` (`application/x-www-form-urlencoded`) | `302` to `/profile`, sets session cookie | `400` empty field, re-renders form. `401` wrong credentials, re-renders form. |
 | GET | `/logout` | none | `302` to `/`, clears session | none |
 
 The form in `login.html` already uses `method="POST" action="/login"`, so no change to the form action is needed.
@@ -76,7 +76,7 @@ DUMMY_HASH = generate_password_hash("unused-dummy-password", method="pbkdf2:sha2
 def login():
     if request.method == "GET":
         if "user_id" in session:
-            return redirect(url_for("landing"))
+            return redirect(url_for("profile"))
         return render_template("login.html")
 
     email = request.form.get("email", "").strip().lower()
@@ -97,7 +97,7 @@ def login():
     session.clear()
     session["user_id"] = user["id"]
     session["user_name"] = user["name"]
-    return redirect(url_for("landing"))
+    return redirect(url_for("profile"))
 
 
 @app.route("/logout")
@@ -161,7 +161,7 @@ No schema change. Login reads the existing `users` columns `id`, `name`, `email`
 2. The page shows the form: Email address, Password.
 3. The visitor enters a registered email and the correct password, then clicks **Sign in**.
 4. The browser sends `POST /login`. The server verifies the credentials and sets the session cookie.
-5. The browser is redirected to `/`, the landing page. The profile page is not used as the destination until it is built (Step 4).
+5. The browser is redirected to `/profile`.
 6. The navbar now shows "Log out" instead of "Sign in" and "Get started".
 7. The visitor clicks **Log out**. The browser requests `GET /logout`.
 8. The session is cleared and the browser is redirected to `/`. The navbar shows "Sign in" and "Get started" again.
@@ -180,7 +180,7 @@ No schema change. Login reads the existing `users` columns `id`, `name`, `email`
 ### Alternative path C: already signed in
 
 1. A signed-in visitor opens `/login`.
-2. The server redirects to `/` (`302`) without showing the form.
+2. The server redirects to `/profile` (`302`) without showing the form.
 
 ### Alternative path D: session expired or cookie cleared
 
@@ -241,7 +241,7 @@ No schema change. Login reads the existing `users` columns `id`, `name`, `email`
 - [ ] Empty email or empty password returns `400` and shows "Please enter your email and password.".
 - [ ] After a failed login, the email field is pre-filled and the password field is empty.
 - [ ] `DEMO@spendly.com` and `"  demo@spendly.com "` with the correct password sign in.
-- [ ] `GET /login` while signed in returns `302` to `/`.
+- [ ] `GET /login` while signed in returns `302` to `/profile`.
 - [ ] `GET /register` and `POST /register` while signed in return `302` to `/`, and no user row is inserted.
 - [ ] `GET /logout` clears the session and returns `302` to `/`.
 - [ ] After logout, `GET /profile` is no longer treated as signed in (the `login_required` decorator, once applied, redirects to `/login`).
@@ -275,15 +275,15 @@ Pytest and pytest-flask are in `requirements.txt`. The `client` fixture used by 
 | Test | Request | Expected |
 | --- | --- | --- |
 | GET renders form | `GET /login` | `200`; body contains `Welcome back` and `name="password"` |
-| Successful login | POST demo credentials | `302` to `/`; `session["user_id"]` set |
+| Successful login | POST demo credentials | `302` to `/profile`; `session["user_id"]` set |
 | Session content | After successful POST, read `session_transaction()` | Has `user_id` and `user_name`; no `password` key |
 | Wrong password | POST right email, wrong password | `401`; body contains "Invalid email or password."; no `user_id` in session |
 | Unknown email | POST `nobody@x.com` | `401`; same body text as wrong password |
 | Empty fields | POST `email=""`, `password=""` | `400`; body contains "Please enter your email and password." |
 | Pre-fill on error | POST right email, wrong password | Body contains `value="test@example.com"`; password input has no `value` |
-| Case and spaces | POST `"  TEST@example.com "` and correct password | `302` to `/` |
+| Case and spaces | POST `"  TEST@example.com "` and correct password | `302` to `/profile` |
 | Dummy hash on unknown email | Patch `check_password_hash` to record calls; POST unknown email | Called once with `DUMMY_HASH` |
-| Already signed in GET | Set session, `GET /login` | `302` to `/` |
+| Already signed in GET | Set session, `GET /login` | `302` to `/profile` |
 | Logout clears session | Set session, `GET /logout` | `302` to `/`; `user_id` absent |
 | Logout when signed out | `GET /logout` | `302` to `/` |
 | Cookie flags | POST successful login, inspect `Set-Cookie` | Contains `HttpOnly` and `SameSite=Lax` |
@@ -294,7 +294,7 @@ Pytest and pytest-flask are in `requirements.txt`. The `client` fixture used by 
 1. Run `python app.py`, open `http://localhost:5001/login`.
 2. Submit empty. The browser's "required" message appears and no request is sent.
 3. Sign in as `demo@spendly.com` / `demo123`. The browser lands on `/` and the navbar shows "Log out".
-4. Reload `/login`. The browser is sent to `/`.
+4. Reload `/login`. The browser is sent to `/profile`.
 5. Click "Log out". The browser lands on `/` and the navbar shows "Sign in".
 6. Sign in with a wrong password. The "Invalid email or password." message appears and the email is still filled in.
 7. Open DevTools > Application > Cookies. The session cookie shows `HttpOnly` and `SameSite=Lax`.
@@ -306,7 +306,7 @@ Pytest and pytest-flask are in `requirements.txt`. The `client` fixture used by 
 - `database/db.py`: `get_user_by_email` and the `users` table.
 - `templates/login.html`: its `error` block and the `email` / `password` field names are used by the route.
 - `templates/base.html`: its navbar is changed to show logout state (FR-15).
-- Login redirects to `/` (the landing page), not `/profile`, because `/profile` is still a placeholder ("Profile page — coming in Step 4."). When the profile feature is built, change the redirect back to `/profile` in `app.py` and in the tests that check it.
+- Login redirects to `/profile`, which was built in Step 4 (see `.claude/specs/profile-page-designs.md`).
 
 ### Existing code this could break
 - `app.py` route `/login` currently returns `405` for `POST`. Changing the methods is the intended change.
@@ -342,7 +342,7 @@ Pytest and pytest-flask are in `requirements.txt`. The `client` fixture used by 
 
 ## Open Questions
 
-1. **Redirect target after login:** resolved. Login redirects to `/` until the profile page exists. Change it back to `/profile` when that feature is built.
+1. **Redirect target after login:** resolved. Login redirects to `/profile`.
 2. **`SECRET_KEY` in deployment:** confirm the env var name and how it is set in each environment. Should the app refuse to start without it in production?
 3. **Logout method:** confirm that `GET /logout` is acceptable for now, or whether it should become a `POST` form in the navbar.
 4. **`Secure` cookie flag:** confirm when HTTPS is planned, so `SESSION_COOKIE_SECURE` can be set for that environment.
