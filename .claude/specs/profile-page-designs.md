@@ -32,11 +32,11 @@ The `expenses` table (`database/db.py`, `init_db()`) already holds per-user rows
 - **FR-3:** The profile always belongs to the signed-in user. The user id comes only from `session["user_id"]`. The route must not read an id from the URL, query string or form.
 - **FR-4:** If `session["user_id"]` matches no row in `users`, the route calls `session.clear()` and redirects to `/login` with `302`. It does not render the page.
 - **FR-5:** The header shows an avatar circle containing the first letter of the name, uppercased. Next to it is the name as the page `<h1>`, the email below it, and the line "Member since <Month YYYY>" (FR-14 covers the date format and the `NULL` case).
-- **FR-6:** Three stat cards appear in this order: "Total spent", "Expenses", "Top category". "Total spent" is the lead figure (`stat-card-lead`) and is visibly larger than the other two. The stats are separated by ruled lines, not boxed as cards.
+- **FR-6:** Three stat cards appear in this order: "Total spent", "Expenses", "Top category". They sit with the header (FR-5) on a solid green "passbook cover" (`profile-cover`). "Total spent" is the lead figure (`stat-card-lead`) and is visibly larger than the other two.
 - **FR-7:** "Total spent" is the sum of the user's expense amounts, formatted by `format_currency` (FR-13). With no expenses it shows `₹0.00`.
 - **FR-8:** "Expenses" is the count of the user's expense rows as a plain integer. With no expenses it shows `0`.
 - **FR-9:** "Top category" is the category with the highest total for this user. On a tie, the name that sorts first (Python default string ordering) wins. With no expenses it shows `—`.
-- **FR-10:** A "Spending by category" section follows the stats. Its table has columns **Category**, **Total** and **Share**. Rows sort by total descending, then category name ascending. Share is `total / grand_total * 100`, rounded to one decimal and shown with a `%` sign, for example `42.3%`. Shares are not adjusted to force a sum of 100.0%. Above the table, a full-width bar (`<svg class="spend-bar">`) shows one segment per category in the same order, sized by total. It is `aria-hidden`, because the table states the same figures, and is left out when the total is 0. Each table row has a matching color swatch beside the category name.
+- **FR-10:** A "Spending by category" section follows the stats. Its table has columns **Category**, **Total** and **Share**. Rows sort by total descending, then category name ascending. Share is `total / grand_total * 100`, rounded to one decimal and shown with a `%` sign, for example `42.3%`. Shares are not adjusted to force a sum of 100.0%.
 - **FR-11:** A "Recent expenses" section follows the category table. Its table has columns **Date**, **Category**, **Description** and **Amount**. It shows at most 10 rows, ordered by `date` descending, then `id` descending. A `NULL` description shows as `—`.
 - **FR-12:** When the user has no expenses, each section's table is replaced by `<p class="empty-state">No expenses yet.</p>`. No table headers are rendered in that case.
 - **FR-13:** `format_currency(amount)` returns `₹`, the amount with Indian digit grouping, and exactly two decimals. Examples: `0` → `₹0.00`, `12.5` → `₹12.50`, `1234.5` → `₹1,234.50`, `100000` → `₹1,00,000.00`, `1234567.891` → `₹12,34,567.89`. Rounding is half-up to two decimals before formatting. Negative amounts are not validated here.
@@ -44,7 +44,7 @@ The `expenses` table (`database/db.py`, `init_db()`) already holds per-user rows
 - **FR-15:** When signed in, the navbar in `templates/base.html` shows a profile icon link immediately before the existing "Log out" link: `href="{{ url_for('profile') }}"`, `class="nav-profile"`, `aria-label="Profile"`. The icon is an inline SVG person glyph. The name from `session["user_name"]` is shown under it in `<span class="nav-user-name">`, cut off with an ellipsis if too long. The icon stays visible on phones. When signed out, the navbar is unchanged.
 - **FR-16:** A successful `POST /login` and a signed-in `GET /login` redirect to `url_for("profile")`.
 - **FR-17:** Redirects for `GET /logout`, `GET`/`POST /register` for signed-in visitors, and the landing page are unchanged.
-- **FR-18:** The page extends `base.html`. New styles go in a new "Profile" section of `static/css/style.css`, using the existing tokens (`--ink`, `--ink-muted`, `--paper-card`, `--border`, `--accent`, `--accent-light`, `--font-display`, `--radius-md`). New tokens are `--font-figures`, for amounts in columns, and one `--cat-*` color for each of the seven categories. No inline `style=` attributes.
+- **FR-18:** The page extends `base.html`. New styles go in a new "Profile" section of `static/css/style.css`, using the existing tokens (`--ink`, `--ink-muted`, `--paper-card`, `--border`, `--accent`, `--accent-light`, `--font-display`, `--radius-md`). The one new token is `--font-figures`, for amounts in columns. No inline `style=` attributes.
 - **FR-19:** The page is read-only. It contains no form and no route on it writes to the database.
 - **FR-20:** All user-supplied values (name, email, category, description) are rendered with Jinja2 autoescaping. The `|safe` filter must not be used on them.
 - **FR-21:** On viewports 600px wide or narrower, the three stat cards stack into one column.
@@ -55,11 +55,11 @@ The `expenses` table (`database/db.py`, `init_db()`) already holds per-user rows
 
 | File | Change |
 | --- | --- |
-| `app.py` | Add `from datetime import datetime` and `from decimal import ROUND_HALF_UP, Decimal`. Add `format_currency`, `format_date`, `format_member_since` and `summarize_categories` as module-level helpers in a new "Profile helpers" section placed above the routes. Replace the placeholder `profile()` with the real route. No other route changes. |
+| `app.py` | Add `from datetime import datetime` and `from decimal import ROUND_HALF_UP, Decimal`. Add `format_currency`, `format_date`, `format_member_since` and `summarize_categories` as module-level helpers in a new "Profile helpers" section placed above the routes. Replace the placeholder `profile()` with the real route. Change both `login()` redirects to `/profile` (FR-16). No other route changes. |
 | `database/db.py` | Add `get_user_by_id`, `get_category_totals` and `get_recent_expenses`. Add one index to the `executescript` block in `init_db()`. `get_db`, `seed_db`, `get_user_by_email` and `create_user` are unchanged. |
 | `templates/profile.html` | **New.** Extends `base.html`. Renders header, stat cards, category section and recent section. |
 | `templates/base.html` | Add the profile icon link inside the `{% if session.user_id %}` branch, with the user's name under it, before "Log out" (FR-15). |
-| `static/css/style.css` | Add the new tokens, the navbar profile styles, and a "Profile" section before "Responsive". Keep `.nav-profile` visible at 600px and below. Add a `@media (max-width: 600px)` rule for the stat grid (FR-21). |
+| `static/css/style.css` | Add `--font-figures`, the navbar profile styles, and a "Profile" section before "Responsive". Keep `.nav-profile` visible at 600px and below. Add a `@media (max-width: 600px)` rule for the stat grid (FR-21). |
 | `tests/test_profile.py` | **New.** Unit tests for helpers and database functions, and route tests for `/profile`. |
 
 No other files change. `requirements.txt` is unchanged. `seed_db()` is unchanged.
@@ -110,17 +110,17 @@ def profile():
 - `top_category`: str or `None`, chosen per FR-9
 - `top_display`: `top_category` or `"—"`
 - `total_display`: `format_currency(total)`
-- `categories`: list of dicts `{"category", "total", "total_display", "count", "share", "offset", "css_class"}`, sorted per FR-10. `offset` is the sum of the totals before it, used to place the bar segment. `css_class` is `cat-<name>` for the seven known categories and `cat-other` for anything else. `share` is a float rounded to one decimal, or `0.0` when `total` is `0`.
+- `categories`: list of dicts `{"category", "total", "total_display", "count", "share"}`, sorted per FR-10. `share` is a float rounded to one decimal, or `0.0` when `total` is `0`.
 
 Pass `summary` (the whole dict) to the template and read the fields from it. Do not pass a second copy of the same values.
 
 Markup contract for `templates/profile.html`:
 
-- `<section class="profile-section"><div class="profile-container">` wraps the page.
+- `<section class="profile-section"><div class="profile-container">` wraps the page. It has two children: `<div class="profile-cover">` (header and stats) and `<div class="profile-pages">` (the two table sections). They sit side by side above 900px and stack at or below it.
 - `<header class="profile-header">` contains `<div class="profile-avatar" aria-hidden="true">{{ initial }}</div>`, then `<div class="profile-identity">` with `<h1 class="profile-name">`, `<p class="profile-email">` and `<p class="profile-meta">Member since {{ member_since }}</p>`.
 - `<div class="stats-grid">` contains three `<div class="stat-card">`, the first also with `stat-card-lead`, each with `<span class="stat-label">` and `<span class="stat-value">`.
 - Each block is `<section class="profile-block">` with `<h2 class="profile-block-title">`.
-- Tables are `<div class="table-card"><table class="data-table">`. Numeric columns use `class="num"`.
+- Tables are `<table class="data-table">`, with ruled lines and no card around them. The recent expenses table also has `recent-table`. Numeric columns use `class="num"`.
 - Empty states use `<p class="empty-state">`.
 - Name and email display the stored values, untrimmed.
 
@@ -188,8 +188,8 @@ Reused existing code: `login_required`, `get_db()`, `base.html`, the CSS tokens.
 ### Main path: open profile from the navbar
 
 1. The user signs in on `/login` and is redirected to `/profile` (FR-16).
-2. The navbar now shows the profile icon and "Log out".
-3. The user clicks the profile icon. The browser requests `GET /profile`.
+2. The navbar now shows the profile icon, the user's name and "Log out".
+3. From any other page, the user clicks the profile icon. The browser requests `GET /profile`.
 4. `login_required` passes. The route loads the user, category totals and recent expenses.
 5. The page shows, in order: the header (avatar, name, email, "Member since"), three stat cards, the "Spending by category" table, and the "Recent expenses" table with up to 10 rows.
 
@@ -260,7 +260,6 @@ Reused existing code: `login_required`, `get_db()`, `base.html`, the CSS tokens.
 - [ ] `format_member_since(None)` returns `"—"`, and the rendered line reads "Member since —".
 - [ ] A session with a `user_id` that does not exist is cleared and redirected to `/login`.
 - [ ] The navbar shows the profile icon (`class="nav-profile"`, `aria-label="Profile"`) with the user's name under it only when signed in.
-- [ ] The category bar has one segment per category, and is absent when the user has no expenses.
 - [ ] A name containing `<script>` renders as escaped text.
 - [ ] The password hash never appears in the page HTML.
 - [ ] At 600px width or less, the stat cards stack in one column.
@@ -336,7 +335,8 @@ None. The implementation uses `decimal`, `datetime` and the existing Flask and J
 
 None. Resolved before implementation:
 
-1. **Look:** ledger style, with ruled lines, a large total and a category bar, instead of the three equal cards from commit `223b325`.
-2. **Base branch:** built on `feature/profile-page-designs-2`, reusing the backend code from `223b325`.
+1. **Look:** a passbook, with a green cover beside ruled tables. It replaces the looks from commits `223b325` and `1b8fb03`.
+2. **Base branch:** built on `main` (`360411e`), reusing the backend from `1b8fb03`.
 3. **Avatar:** the initial-letter avatar is kept.
-4. **Navbar:** the user's name is shown under the profile icon.
+4. **Sign-in:** goes to `/profile`, as the login spec and tests expect.
+5. **Navbar:** the user's name is shown under the profile icon.

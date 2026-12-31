@@ -105,17 +105,6 @@ def format_member_since(created_at):
         return "—"
 
 
-CATEGORY_CLASSES = {
-    "Food": "cat-food",
-    "Transport": "cat-transport",
-    "Bills": "cat-bills",
-    "Health": "cat-health",
-    "Entertainment": "cat-entertainment",
-    "Shopping": "cat-shopping",
-    "Other": "cat-other",
-}
-
-
 def percent_share(part, whole):
     """Return part as a percentage of whole, rounded half-up to one decimal."""
     if not whole:
@@ -126,11 +115,9 @@ def percent_share(part, whole):
 
 def summarize_categories(rows):
     """Summarise get_category_totals() output for the profile page.
-    Pure function, no DB access. Each category's offset is the sum of the
-    totals before it, which positions its segment in the spending bar."""
+    Pure function, no DB access."""
     total = round(sum(r["total"] for r in rows), 2)
     categories = []
-    offset = 0
     for r in sorted(rows, key=lambda r: (-r["total"], r["category"])):
         categories.append({
             "category": r["category"],
@@ -138,10 +125,7 @@ def summarize_categories(rows):
             "total_display": format_currency(r["total"]),
             "count": r["count"],
             "share": percent_share(r["total"], total),
-            "offset": offset,
-            "css_class": CATEGORY_CLASSES.get(r["category"], "cat-other"),
         })
-        offset = round(offset + r["total"], 2)
     top = categories[0]["category"] if categories else None
     return {
         "total": total,
