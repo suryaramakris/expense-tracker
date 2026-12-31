@@ -114,20 +114,35 @@ def get_user_by_id(user_id):
         conn.close()
 
 
-def get_category_totals(user_id):
+def _date_conditions(start, end):
+    """Return (sql, params) limiting `date` to start..end inclusive.
+    Either may be None for no limit. The sql is built from fixed text only."""
+    sql, params = "", []
+    if start is not None:
+        sql += " AND date >= ?"
+        params.append(start)
+    if end is not None:
+        sql += " AND date <= ?"
+        params.append(end)
+    return sql, params
+
+
+def get_category_totals(user_id, start=None, end=None):
     """Return one dict per category for this user: category, total, count.
-    Sorted by total descending, then category ascending. Empty list if none."""
+    Optionally limited to start..end (YYYY-MM-DD, inclusive). Sorted by total
+    descending, then category ascending. Empty list if none."""
+    date_sql, date_params = _date_conditions(start, end)
     conn = get_db()
     try:
         rows = conn.execute(
-            """
+            f"""
             SELECT category, SUM(amount) AS total, COUNT(*) AS count
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = ?{date_sql}
             GROUP BY category
             ORDER BY total DESC, category ASC
             """,
-            (user_id,),
+            [user_id, *date_params],
         ).fetchall()
         return [
             {"category": r["category"], "total": round(r["total"], 2), "count": r["count"]}
@@ -137,19 +152,21 @@ def get_category_totals(user_id):
         conn.close()
 
 
-def get_recent_expenses(user_id, limit):
-    """Return up to `limit` expense rows for this user, newest first."""
+def get_recent_expenses(user_id, limit, start=None, end=None):
+    """Return up to `limit` expense rows for this user, newest first.
+    Optionally limited to start..end (YYYY-MM-DD, inclusive)."""
+    date_sql, date_params = _date_conditions(start, end)
     conn = get_db()
     try:
         return conn.execute(
-            """
+            f"""
             SELECT id, amount, category, date, description
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = ?{date_sql}
             ORDER BY date DESC, id DESC
             LIMIT ?
             """,
-            (user_id, limit),
+            [user_id, *date_params, limit],
         ).fetchall()
     finally:
         conn.close()
