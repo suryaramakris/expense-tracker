@@ -1,9 +1,10 @@
+import calendar
 import logging
 import os
 import re
 import secrets
 import sqlite3
-from datetime import datetime
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from functools import wraps
 
@@ -103,6 +104,65 @@ def format_member_since(created_at):
         return datetime.strptime(created_at, "%Y-%m-%d %H:%M:%S").strftime("%B %Y")
     except (ValueError, TypeError):
         return "—"
+
+
+DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def parse_iso_date(value):
+    """'2026-03-05' -> date(2026, 3, 5). Returns None unless it is a real
+    date in exactly YYYY-MM-DD form."""
+    if not DATE_RE.fullmatch(value):
+        return None
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def month_range(today, months):
+    """Return (first day, last day) of the `months` calendar months ending
+    with today's month."""
+    year, month0 = divmod(today.year * 12 + today.month - months, 12)
+    last_day = calendar.monthrange(today.year, today.month)[1]
+    return date(year, month0 + 1, 1), today.replace(day=last_day)
+
+
+def resolve_period(args, today):
+    """Turn /profile query parameters into the period to show.
+    Pure function: `args` is any mapping with .get(), `today` is a date.
+    start and end are 'YYYY-MM-DD' strings, or None for all time."""
+    period = {"key": "all", "start": None, "end": None, "label": "All time",
+              "error": None, "custom_open": False, "from_value": "", "to_value": ""}
+    key = args.get("range", "")
+
+    if key == "this-month":
+        start, end = month_range(today, 1)
+    elif key == "last-3-months":
+        start, end = month_range(today, 3)
+    elif key == "custom":
+        from_value = args.get("from", "").strip()
+        to_value = args.get("to", "").strip()
+        period.update(custom_open=True, from_value=from_value, to_value=to_value)
+        if not from_value or not to_value:
+            period["error"] = "Please choose both a start and an end date."
+            return period
+        start, end = parse_iso_date(from_value), parse_iso_date(to_value)
+        if start is None or end is None:
+            period["error"] = "Please enter valid dates."
+            return period
+        if start > end:
+            period["error"] = "Start date must be on or before the end date."
+            return period
+    else:
+        return period
+
+    start, end = start.isoformat(), end.isoformat()
+    label = format_date(start)
+    if start != end:
+        label += " – " + format_date(end)
+    period.update(key=key, start=start, end=end, label=label)
+    return period
 
 
 def percent_share(part, whole):
@@ -240,15 +300,19 @@ def profile():
         session.clear()
         return redirect(url_for("login"))
 
-    summary = summarize_categories(get_category_totals(user["id"]))
-    recent = get_recent_expenses(user["id"], limit=10)
+    period = resolve_period(request.args, date.today())
+    summary = summarize_categories(
+        get_category_totals(user["id"], start=period["start"], end=period["end"]))
+    recent = get_recent_expenses(user["id"], limit=10,
+                                 start=period["start"], end=period["end"])
 
-    return render_template(
+    body = render_template(
         "profile.html",
         user=user,
         initial=user["name"][:1].upper(),
         member_since=format_member_since(user["created_at"]),
         summary=summary,
+        period=period,
         recent=[
             {
                 "date": format_date(row["date"]),
@@ -259,6 +323,7 @@ def profile():
             for row in recent
         ],
     )
+    return body, 400 if period["error"] else 200
 
 
 @app.route("/expenses/add")

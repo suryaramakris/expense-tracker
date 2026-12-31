@@ -17,6 +17,8 @@
                 </div>
             </header>
 
+            <p class="profile-period">Period: {{ period.label }}</p>
+
             <div class="stats-grid">
                 <div class="stat-card stat-card-lead">
                     <span class="stat-label">Total spent</span>
@@ -34,6 +36,38 @@
         </div>
 
         <div class="profile-pages">
+            <div class="profile-filter" role="group" aria-label="Filter expenses by date">
+                <a href="{{ url_for('profile') }}" class="profile-filter-link"
+                   {% if period.key == 'all' %}aria-current="true"{% endif %}>All time</a>
+                <a href="{{ url_for('profile', range='this-month') }}" class="profile-filter-link"
+                   {% if period.key == 'this-month' %}aria-current="true"{% endif %}>This month</a>
+                <a href="{{ url_for('profile', range='last-3-months') }}" class="profile-filter-link"
+                   {% if period.key == 'last-3-months' %}aria-current="true"{% endif %}>Last 3 months</a>
+                <details class="profile-filter-custom{% if period.key == 'custom' %} is-active{% endif %}"
+                         {% if period.custom_open %}open{% endif %}>
+                    <summary class="profile-filter-link">Custom range</summary>
+                    {% if period.error %}
+                    <p class="auth-error" id="period-error" role="alert">{{ period.error }}</p>
+                    {% endif %}
+                    <form method="get" action="{{ url_for('profile') }}" class="profile-filter-form">
+                        <input type="hidden" name="range" value="custom">
+                        <div class="form-group">
+                            <label for="period-from">From</label>
+                            <input type="date" id="period-from" name="from" class="form-input" required
+                                   value="{{ period.from_value }}"
+                                   {% if period.error %}aria-describedby="period-error"{% endif %}>
+                        </div>
+                        <div class="form-group">
+                            <label for="period-to">To</label>
+                            <input type="date" id="period-to" name="to" class="form-input" required
+                                   value="{{ period.to_value }}"
+                                   {% if period.error %}aria-describedby="period-error"{% endif %}>
+                        </div>
+                        <button type="submit" class="profile-filter-apply">Apply</button>
+                    </form>
+                </details>
+            </div>
+
             <section class="profile-block">
                 <h2 class="profile-block-title">Spending by category</h2>
                 {% if summary.categories %}
@@ -56,7 +90,7 @@
                     </tbody>
                 </table>
                 {% else %}
-                <p class="empty-state">No expenses yet.</p>
+                <p class="empty-state">{{ 'No expenses yet.' if period.key == 'all' else 'No expenses in this period.' }}</p>
                 {% endif %}
             </section>
 
@@ -84,7 +118,7 @@
                     </tbody>
                 </table>
                 {% else %}
-                <p class="empty-state">No expenses yet.</p>
+                <p class="empty-state">{{ 'No expenses yet.' if period.key == 'all' else 'No expenses in this period.' }}</p>
                 {% endif %}
             </section>
         </div>
