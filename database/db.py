@@ -172,6 +172,21 @@ def get_recent_expenses(user_id, limit, start=None, end=None):
         conn.close()
 
 
+def create_expense(user_id, amount, category, date, description):
+    """Insert one expense for user_id and return its new id."""
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, amount, category, date, description),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
 def create_user(name, email, password_hash):
     """Insert one user and return its new id.
     Raises sqlite3.IntegrityError if the email already exists."""
