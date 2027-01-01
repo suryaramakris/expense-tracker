@@ -12,6 +12,7 @@ from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
+    create_expense,
     create_user,
     get_category_totals,
     get_db,
@@ -66,6 +67,38 @@ def validate_registration(name, email, password):
     if len(password) > 128:
         return "Password must be 128 characters or fewer."
     return None
+
+
+CATEGORIES = ["Food", "Transport", "Bills", "Health", "Entertainment", "Shopping", "Other"]
+AMOUNT_MAX = Decimal("1000000.00")
+AMOUNT_RE = re.compile(r"-?[0-9]{1,12}(\.[0-9]{1,2})?")
+DESCRIPTION_MAX = 200
+
+
+def validate_expense(amount, category, date_value, description):
+    """Return (amount_decimal, error). On success error is None and amount is
+    a Decimal with at most two places. Expects trimmed inputs."""
+    if not amount:
+        return None, "Amount is required."
+    if not AMOUNT_RE.fullmatch(amount):
+        return None, "Please enter a valid amount."
+    value = Decimal(amount)
+    if value <= 0:
+        return None, "Amount must be greater than zero."
+    if value > AMOUNT_MAX:
+        return None, "Amount must be ₹10,00,000.00 or less."
+    if category not in CATEGORIES:
+        return None, "Please choose a category from the list."
+    if not date_value:
+        return None, "Date is required."
+    parsed = parse_iso_date(date_value)
+    if parsed is None:
+        return None, "Please enter a valid date."
+    if parsed > date.today():
+        return None, "Date cannot be in the future."
+    if len(description) > DESCRIPTION_MAX:
+        return None, "Description must be 200 characters or fewer."
+    return value, None
 
 
 # ------------------------------------------------------------------ #
@@ -326,9 +359,35 @@ def profile():
     return body, 400 if period["error"] else 200
 
 
-@app.route("/expenses/add")
+@app.route("/expenses/add", methods=["GET", "POST"])
+@login_required
 def add_expense():
-    return "Add expense — coming in Step 7"
+    user = get_user_by_id(session["user_id"])
+    if user is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return render_template("add_expense.html", today=date.today().isoformat(),
+                               categories=CATEGORIES,
+                               form={"amount": "", "category": "",
+                                     "date": date.today().isoformat(), "description": ""})
+
+    form = {
+        "amount": request.form.get("amount", "").strip(),
+        "category": request.form.get("category", "").strip(),
+        "date": request.form.get("date", "").strip(),
+        "description": request.form.get("description", "").strip(),
+    }
+    value, error = validate_expense(form["amount"], form["category"],
+                                    form["date"], form["description"])
+    if error:
+        return render_template("add_expense.html", today=date.today().isoformat(),
+                               categories=CATEGORIES, form=form, error=error), 400
+
+    create_expense(user["id"], float(value), form["category"], form["date"],
+                   form["description"] or None)
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")
