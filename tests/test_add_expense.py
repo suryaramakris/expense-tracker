@@ -259,9 +259,9 @@ def test_profile_shows_new_expense_and_link(app_mod, client, user_a):
     assert "Bus" in body
 
 
-def test_edit_and_delete_placeholders_unchanged(app_mod, client, user_a):
+def test_delete_placeholder_unchanged(app_mod, client, user_a):
     sign_in(client, user_a)
-    assert client.get("/expenses/1/edit").get_data(as_text=True) == \
-        "Edit expense — coming in Step 8"
-    assert client.get("/expenses/1/delete").get_data(as_text=True) == \
-        "Delete expense — coming in Step 9"
+    assert (
+        client.get("/expenses/1/delete").get_data(as_text=True)
+        == "Delete expense — coming in Step 9"
+    )

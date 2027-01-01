@@ -187,6 +187,35 @@ def create_expense(user_id, amount, category, date, description):
         conn.close()
 
 
+def get_expense_for_user(user_id, expense_id):
+    """Return id, amount, category, date, description for this expense if it
+    belongs to user_id, else None."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT id, amount, category, date, description FROM expenses "
+            "WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def update_expense(user_id, expense_id, amount, category, date, description):
+    """Update one expense owned by user_id. Return True if a row changed."""
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? "
+            "WHERE id = ? AND user_id = ?",
+            (amount, category, date, description, expense_id, user_id),
+        )
+        conn.commit()
+        return cur.rowcount == 1
+    finally:
+        conn.close()
+
+
 def create_user(name, email, password_hash):
     """Insert one user and return its new id.
     Raises sqlite3.IntegrityError if the email already exists."""
