@@ -95,7 +95,10 @@
             </section>
 
             <section class="profile-block">
-                <h2 class="profile-block-title">Recent expenses</h2>
+                <div class="profile-block-head">
+                    <h2 class="profile-block-title">Recent expenses</h2>
+                    <a href="{{ url_for('add_expense') }}" class="profile-add">Add expense</a>
+                </div>
                 {% if recent %}
                 <table class="data-table recent-table">
                     <thead>
