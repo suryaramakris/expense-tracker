@@ -26,7 +26,7 @@ The table `expenses` already exists with `user_id`, `amount`, `category`, `date`
 
 ### Entry point
 
-- **FR-1:** The profile page must show an **Add expense** link, styled as a button, at the top of the "Recent expenses" block, aligned to the right of its title. It links to `url_for('add_expense')`, which is `/expenses/add`.
+- **FR-1:** The profile page must show an **Add expense** link, styled as a button, inside the profile card (`.profile-cover`), directly below the stats grid. It links to `url_for('add_expense')`, which is `/expenses/add`. It is not placed in the "Recent expenses" block.
 - **FR-2:** The link must be a plain `<a>`, so it works without JavaScript.
 
 ### Showing the form
@@ -65,7 +65,7 @@ The table `expenses` already exists with `user_id`, `amount`, `category`, `date`
 | `app.py` | Change the import from `decimal` to also include `InvalidOperation`. Import `create_expense` from `database.db`. Add constants `CATEGORIES`, `AMOUNT_MAX` and `DESCRIPTION_MAX`, and helper `validate_expense(...)` in the "Validation" section, after `validate_registration`. Replace the `add_expense()` placeholder with the route that handles `GET` and `POST`. `profile()` and every other route stay unchanged. |
 | `database/db.py` | Add `create_expense(user_id, amount, category, date, description)` returning the new row id. |
 | `templates/add_expense.html` | **New.** Extends `base.html`. |
-| `templates/profile.html` | Add the **Add expense** link in the "Recent expenses" block header (FR-1). |
+| `templates/profile.html` | Add the **Add expense** link inside the profile card, after the stats grid (FR-1). |
 | `static/css/style.css` | Add an "Add expense" section before the existing `@media` rules, plus phone rules. Use existing tokens only. |
 | `tests/test_add_expense.py` | **New.** Tests for this feature. |
 
@@ -191,7 +191,7 @@ Style rules:
 ### Main path: add an expense
 
 1. The user signs in and lands on `/profile`.
-2. The user clicks **Add expense** in the "Recent expenses" header. The browser requests `/expenses/add`.
+2. The user clicks **Add expense** below the stats in the profile card. The browser requests `/expenses/add`.
 3. The form shows, with today's date filled in and the amount field focused.
 4. The user types `250`, chooses **Food**, keeps today's date and types "Lunch with team" in the description.
 5. The user clicks **Add expense**. The browser posts the form.
@@ -264,7 +264,7 @@ Other rules:
 
 ## Acceptance Criteria
 
-- [ ] The profile page shows an **Add expense** link in the "Recent expenses" header, and clicking it opens `/expenses/add`.
+- [ ] The profile page shows an **Add expense** link inside the profile card, below the stats, and clicking it opens `/expenses/add`.
 - [ ] `GET /expenses/add` returns `200` for a signed-in user and shows the four fields in the order in FR-4.
 - [ ] The date field is pre-filled with today's date, and its `max` is today's date.
 - [ ] A valid submission inserts exactly one row with the session user's id, returns `302` to `/profile` and shows the new expense in the all-time totals.
