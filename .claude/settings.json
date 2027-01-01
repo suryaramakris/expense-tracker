@@ -1,0 +1,26 @@
+{
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "Bash",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "if echo \"$(cat /dev/stdin)\" | grep -q 'rm.*spendly.db'; then echo 'BLOCKED: You cannot delete the database file!' >&2; exit 2; fi"
+                    }
+                ]
+            }
+        ],
+        "PostToolUse": [
+            {
+                "matcher": "Write|Edit|MultiEdit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 -c \"import json,shutil,subprocess,sys;p=json.load(sys.stdin).get('tool_input',{}).get('file_path','');b=shutil.which('black');p.endswith('.py') and b and subprocess.run([b,'-q',p],stderr=subprocess.DEVNULL)\""
+                    }
+                ]
+            }
+        ]
+    }
+}
